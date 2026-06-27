@@ -7,6 +7,8 @@ class AppCenterCrash: NSObject {
 
     override init() {
         super.init()
+        // Local/dev builds may use a placeholder secret; AppCenter crashes on launch with an invalid secret.
+        guard !AppCenterCrash.secret.isEmpty, AppCenterCrash.secret != "local-dev-fake-secret" else { return }
         // Enable catching uncaught exceptions thrown on the main thread
         UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
 //        AppCenter.logLevel = .verbose
