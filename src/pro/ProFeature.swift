@@ -16,6 +16,8 @@ enum ProFeature: Equatable, Hashable {
     case lockSearchInSwitcher
 
     enum GateKind {
+        /// No gating; feature is available to all users.
+        case unlocked
         /// Silent fallback only. Stored value is downgraded on lock; no [C] from this alone.
         case degradable
         /// Use-time free-pass → [C] ladder. No stored preference.
@@ -26,9 +28,10 @@ enum ProFeature: Equatable, Hashable {
 
     var gateKind: GateKind {
         switch self {
+        case .extraShortcut: return .unlocked
         case .autoSize: return .degradable
         case .appIconsAndTitlesStyle, .searchOnReleaseShortcut: return .degradableAndHardGated
-        case .extraShortcut, .searchInSwitcher, .lockSearchInSwitcher: return .hardGated
+        case .searchInSwitcher, .lockSearchInSwitcher: return .hardGated
         }
     }
 
@@ -72,12 +75,14 @@ enum ProFeature: Equatable, Hashable {
     /// free pass — the user is mid-session with one Pro summon, so search, lock-search, and
     /// extra-shortcut chords inside that session must work without firing [C] inline.
     func attemptUse() -> Bool {
+        // Extra shortcuts (e.g. the default "Active app" shortcut) are unlocked for all users.
+        if case .extraShortcut = self { return true }
         if LicenseManager.shared.isProAvailable { return true }
         if ProTransitionManager.shared.isFreePassSessionActive { return true }
         switch self {
-        case .extraShortcut, .searchInSwitcher, .lockSearchInSwitcher:
+        case .searchInSwitcher, .lockSearchInSwitcher:
             return ProTransitionManager.shared.attemptHardGatedFeature(self)
-        case .appIconsAndTitlesStyle, .autoSize, .searchOnReleaseShortcut:
+        case .appIconsAndTitlesStyle, .autoSize, .searchOnReleaseShortcut, .extraShortcut:
             return true
         }
     }
